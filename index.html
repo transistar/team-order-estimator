@@ -1,0 +1,1241 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>チームオーダーTシャツ見積り計算ツール</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1152px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 3rem;
+    }
+
+    @media (min-width: 640px) {
+      .container {
+        padding: 2rem 1.5rem 3.5rem;
+      }
+    }
+
+    .page-header {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    @media (min-width: 640px) {
+      .page-header {
+        flex-direction: row;
+        align-items: flex-end;
+        justify-content: space-between;
+      }
+    }
+
+    .tag-pill {
+      display: inline-block;
+      border-radius: 9999px;
+      background-color: #eef2ff;
+      color: #4338ca;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      padding: 0.25rem 0.75rem;
+      border: 1px solid rgba(79, 70, 229, 0.2);
+    }
+
+    .page-title {
+      margin: 0.5rem 0 0;
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0f172a;
+    }
+
+    @media (min-width: 640px) {
+      .page-title {
+        font-size: 1.875rem;
+      }
+    }
+
+    .reset-btn {
+      min-height: 44px;
+      padding: 0.5rem 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      align-self: flex-start;
+    }
+
+    @media (min-width: 640px) {
+      .reset-btn {
+        align-self: auto;
+      }
+    }
+
+    .reset-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.99);
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (min-width: 1024px) {
+      .layout-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+      .steps-col {
+        grid-column: span 7 / span 7;
+      }
+      .summary-col {
+        grid-column: span 5 / span 5;
+        position: sticky;
+        top: 1.5rem;
+      }
+    }
+
+    .steps-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .card {
+      background-color: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    @media (min-width: 640px) {
+      .card {
+        padding: 1.5rem;
+      }
+    }
+
+    .step-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .step-title-group {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 9999px;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .step-heading {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    @media (min-width: 640px) {
+      .step-heading {
+        font-size: 1.125rem;
+      }
+    }
+
+    .status-badge {
+      border-radius: 9999px;
+      background-color: #f1f5f9;
+      color: #475569;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.25rem 0.75rem;
+    }
+
+    .status-badge--active {
+      background-color: #eef2ff;
+      color: #4338ca;
+      border: 1px solid rgba(79, 70, 229, 0.2);
+    }
+
+    .body-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .body-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .item-btn {
+      display: flex;
+      min-height: 88px;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1rem;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      background-color: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .item-btn:hover {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+    }
+
+    .item-btn--selected {
+      border: 2px solid #4f46e5;
+      background-color: rgba(238, 242, 255, 0.7);
+    }
+
+    .item-btn--selected:hover {
+      border-color: #4338ca;
+      background-color: rgba(238, 242, 255, 0.85);
+    }
+
+    .item-top {
+      display: flex;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .item-name {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .selected-pill {
+      border-radius: 9999px;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 0.125rem 0.625rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .item-price {
+      margin-top: 0.35rem;
+      font-size: 1.125rem;
+      font-weight: 800;
+      color: #1e293b;
+    }
+
+    .item-btn--selected .item-price {
+      color: #4338ca;
+    }
+
+    .item-price-unit {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: #64748b;
+    }
+
+    .qty-box {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .stepper-lg {
+      display: inline-flex;
+      align-items: center;
+      align-self: flex-start;
+      border-radius: 0.75rem;
+      border: 1px solid #cbd5e1;
+      background-color: #f8fafc;
+      padding: 0.25rem;
+    }
+
+    .stepper-lg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border-radius: 0.5rem;
+      border: none;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 1.125rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+      transition: background-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .stepper-lg-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .stepper-lg-btn:active {
+      transform: scale(0.95);
+    }
+
+    .qty-input-wrap {
+      display: flex;
+      align-items: baseline;
+      padding: 0 0.75rem;
+    }
+
+    .qty-input {
+      width: 6rem;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #0f172a;
+      outline: none;
+    }
+
+    .qty-unit {
+      margin-left: 0.25rem;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #64748b;
+    }
+
+    .quick-qty-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .quick-qty-btn {
+      min-height: 44px;
+      padding: 0.5rem 0.875rem;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      background-color: #ffffff;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .quick-qty-btn:hover {
+      border-color: #818cf8;
+      background-color: #eef2ff;
+      color: #4338ca;
+    }
+
+    .quick-qty-btn--active {
+      border: 2px solid #4f46e5;
+      background-color: #4f46e5;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .quick-qty-btn--active:hover {
+      background-color: #4338ca;
+      color: #ffffff;
+    }
+
+    .logo-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .logo-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .logo-btn {
+      display: flex;
+      min-height: 76px;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 0.875rem;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      background-color: #ffffff;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .logo-btn:hover {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+    }
+
+    .logo-btn--selected {
+      border: 2px solid #4f46e5;
+      background-color: rgba(238, 242, 255, 0.7);
+    }
+
+    .logo-name {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .logo-sub {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .logo-btn--selected .logo-sub {
+      color: #4338ca;
+    }
+
+    .locations-four-col {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+
+    @media (min-width: 640px) {
+      .locations-four-col {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .locations-four-col {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    .loc-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 0.75rem;
+      border: 1px solid #e2e8f0;
+      background-color: rgba(248, 250, 252, 0.75);
+      padding: 0.875rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .loc-card--valid {
+      border: 2px solid rgba(79, 70, 229, 0.8);
+      background-color: rgba(238, 242, 255, 0.45);
+    }
+
+    .loc-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+      padding-bottom: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .loc-label {
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    .loc-badge {
+      border-radius: 9999px;
+      background-color: rgba(226, 232, 240, 0.85);
+      color: #475569;
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 0.125rem 0.5rem;
+    }
+
+    .loc-badge--valid {
+      background-color: #4f46e5;
+      color: #ffffff;
+    }
+
+    .loc-fields {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .loc-field-label {
+      display: block;
+      margin-bottom: 0.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #475569;
+    }
+
+    .stepper-sm {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 0.5rem;
+      border: 1px solid #cbd5e1;
+      background-color: #ffffff;
+      padding: 0.25rem;
+    }
+
+    .stepper-sm-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.375rem;
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 0.875rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.12s ease, transform 0.1s ease;
+    }
+
+    .stepper-sm-btn:hover {
+      background-color: #f1f5f9;
+    }
+
+    .stepper-sm-btn:active {
+      transform: scale(0.95);
+    }
+
+    .loc-input {
+      width: 3rem;
+      border: none;
+      background: transparent;
+      text-align: center;
+      font-size: 0.875rem;
+      font-weight: 700;
+      color: #0f172a;
+      outline: none;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .summary-card {
+      overflow: hidden;
+      border-radius: 1rem;
+      border: 1px solid #e2e8f0;
+      background-color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .summary-top {
+      background-color: #0f172a;
+      color: #ffffff;
+      padding: 1.25rem;
+    }
+
+    @media (min-width: 640px) {
+      .summary-top {
+        padding: 1.5rem;
+      }
+    }
+
+    .summary-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .summary-heading {
+      margin: 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .summary-pill {
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 0.75rem;
+      font-weight: 500;
+      padding: 0.125rem 0.625rem;
+    }
+
+    .summary-totals {
+      margin-top: 1rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.875rem;
+    }
+
+    .unit-box {
+      border-radius: 0.75rem;
+      background-color: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 1.25rem;
+    }
+
+    .unit-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .unit-value {
+      margin-top: 0.35rem;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #fcd34d;
+    }
+
+    .summary-empty {
+      margin-top: 1rem;
+      border-radius: 0.75rem;
+      background-color: rgba(255, 255, 255, 0.06);
+      border: 1px dashed rgba(255, 255, 255, 0.25);
+      padding: 1.25rem;
+      font-size: 0.875rem;
+      line-height: 1.6;
+      color: #cbd5e1;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .unit-value {
+        font-size: 2.35rem;
+      }
+    }
+
+    .summary-note {
+      margin: 0;
+      padding: 0.875rem 1.25rem 1.125rem;
+      font-size: 0.75rem;
+      line-height: 1.6;
+      color: #64748b;
+      background-color: #ffffff;
+    }
+
+    @media (min-width: 640px) {
+      .summary-note {
+        padding: 0.875rem 1.5rem 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="page-header">
+      <div>
+        <span class="tag-pill">TEAM ORDER ESTIMATOR</span>
+        <h1 class="page-title">チームオーダーTシャツ見積り計算ツール</h1>
+      </div>
+      <button id="reset-btn" type="button" class="reset-btn">
+        初期値にリセット
+      </button>
+    </header>
+
+    <div class="layout-grid">
+      <main class="steps-col">
+        <!-- ステップ1：ボディ種類選択 -->
+        <section aria-labelledby="step1-heading" class="card">
+          <div class="step-header">
+            <div class="step-title-group">
+              <span class="step-num">1</span>
+              <h2 id="step1-heading" class="step-heading">ボディ種類選択</h2>
+            </div>
+          </div>
+
+          <div class="body-grid">
+            <button type="button" data-item="short" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">半袖Tシャツ</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥3,300 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="long" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">長袖Tシャツ</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥3,850 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="polo" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">ポロシャツ</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥3,850 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="sweatpants" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">スウェットパンツ</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥5,500 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="crewneck" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">クルーネックスウェット</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥5,500 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="hoodie" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">スウェットパーカー</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥6,050 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+
+            <button type="button" data-item="ziphoodie" aria-pressed="false" class="item-btn">
+              <div class="item-top">
+                <span class="item-name">スウェットジップパーカー</span>
+                <span class="selected-pill item-badge hidden">選択中</span>
+              </div>
+              <div class="item-price">¥6,600 <span class="item-price-unit">/ 枚</span></div>
+            </button>
+          </div>
+        </section>
+
+        <!-- ステップ2：注文予定枚数 -->
+        <section aria-labelledby="step2-heading" class="card">
+          <div class="step-header">
+            <div class="step-title-group">
+              <span class="step-num">2</span>
+              <h2 id="step2-heading" class="step-heading">注文予定枚数</h2>
+            </div>
+            <span class="status-badge status-badge--active">※注文枚数は最低10枚からです。</span>
+          </div>
+
+          <div class="qty-box">
+            <div class="stepper-lg">
+              <button id="qty-minus" type="button" aria-label="注文枚数を1枚減らす" class="stepper-lg-btn">−</button>
+              <div class="qty-input-wrap">
+                <input
+                  id="qty-input"
+                  type="number"
+                  min="10"
+                  step="1"
+                  placeholder="10"
+                  aria-label="注文予定枚数"
+                  class="qty-input"
+                />
+                <span class="qty-unit">枚</span>
+              </div>
+              <button id="qty-plus" type="button" aria-label="注文枚数を1枚増やす" class="stepper-lg-btn">+</button>
+            </div>
+
+            <div class="quick-qty-group">
+              <button type="button" data-quick-qty="10" class="quick-qty-btn">10枚</button>
+              <button type="button" data-quick-qty="20" class="quick-qty-btn">20枚</button>
+              <button type="button" data-quick-qty="30" class="quick-qty-btn">30枚</button>
+              <button type="button" data-quick-qty="50" class="quick-qty-btn">50枚</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ステップ3：TRANSISTARロゴ 色数選択 -->
+        <section aria-labelledby="step3-heading" class="card">
+          <div class="step-header">
+            <div class="step-title-group">
+              <span class="step-num">3</span>
+              <h2 id="step3-heading" class="step-heading">TRANSISTARロゴ 色数選択</h2>
+            </div>
+            <span id="logo-fee-badge" class="status-badge">追加料金：+¥0 / 枚</span>
+          </div>
+
+          <div class="logo-grid">
+            <button type="button" data-logo="1color" aria-pressed="false" class="logo-btn">
+              <span class="logo-name">1色</span>
+              <span class="logo-sub">+¥0 / 枚</span>
+            </button>
+
+            <button type="button" data-logo="2color" aria-pressed="false" class="logo-btn">
+              <span class="logo-name">2色</span>
+              <span class="logo-sub">+¥550 / 枚</span>
+            </button>
+
+            <button type="button" data-logo="gradation" aria-pressed="false" class="logo-btn">
+              <span class="logo-name">グラデーション</span>
+              <span class="logo-sub">+¥1,650 / 枚</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- ステップ4：プリント箇所数 -->
+        <section aria-labelledby="step4-heading" class="card">
+          <div class="step-header">
+            <div class="step-title-group">
+              <span class="step-num">4</span>
+              <h2 id="step4-heading" class="step-heading">プリント箇所数</h2>
+            </div>
+            <span id="total-plates-badge" class="status-badge">合計版数：0版</span>
+          </div>
+
+          <div id="locations-grid" class="locations-four-col"></div>
+        </section>
+      </main>
+
+      <!-- 右側：見積り結果 -->
+      <aside class="summary-col">
+        <section aria-labelledby="summary-heading" class="summary-card">
+          <div class="summary-top">
+            <div class="summary-top-bar">
+              <h2 id="summary-heading" class="summary-heading">お見積り結果</h2>
+              <span id="summary-item-label" class="summary-pill">未完了</span>
+            </div>
+
+            <div class="summary-totals hidden">
+              <div class="unit-box">
+                <div class="unit-label">1枚あたり単価</div>
+                <div id="unit-price-display" class="unit-value">¥0</div>
+              </div>
+            </div>
+
+            <div id="summary-empty-message" class="summary-empty">
+              ステップ1〜4がすべて選択・入力されると<br />お見積り結果が表示されます。
+            </div>
+          </div>
+          <p class="summary-note">
+            ※デザインの詳細や仕様によっては、お見積り金額が変動する場合がございます。あらかじめご了承ください。
+          </p>
+        </section>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const BODY_TYPES = {
+      short: { label: '半袖Tシャツ', basePrice: 3300 },
+      long: { label: '長袖Tシャツ', basePrice: 3850 },
+      polo: { label: 'ポロシャツ', basePrice: 3850 },
+      sweatpants: { label: 'スウェットパンツ', basePrice: 5500 },
+      crewneck: { label: 'クルーネックスウェット', basePrice: 5500 },
+      hoodie: { label: 'スウェットパーカー', basePrice: 6050 },
+      ziphoodie: { label: 'スウェットジップパーカー', basePrice: 6600 }
+    };
+
+    const LOGO_OPTIONS = {
+      '1color': { label: '1色', addFee: 0 },
+      '2color': { label: '2色', addFee: 550 },
+      gradation: { label: 'グラデーション', addFee: 1650 }
+    };
+
+    const PRINT_LOCATIONS = [
+      { key: 'back', label: '背面' },
+      { key: 'waist', label: '腰' },
+      { key: 'arm', label: '腕' },
+      { key: 'front', label: '前面' },
+      { key: 'other', label: 'その他の場所' }
+    ];
+
+    const PRINT_FEE_PER_COUNT_COLOR = 550;
+    const PLATE_FEE_PER_PLATE = 11000;
+    const PLATE_UNIT_CEIL = 50;
+    const MIN_ORDER_QTY = 10;
+
+    const state = {
+      bodyType: null,
+      qty: null,
+      logoColor: null,
+      locations: {
+        back: { count: 0, colors: 0 },
+        waist: { count: 0, colors: 0 },
+        arm: { count: 0, colors: 0 },
+        front: { count: 0, colors: 0 },
+        other: { count: 0, colors: 0 }
+      }
+    };
+
+    function toNonNegativeInt(value) {
+      const parsed = Number.parseInt(value, 10);
+      return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
+    }
+
+    function toOrderQtyOrNull(value) {
+      if (value === null || value === undefined || String(value).trim() === '') {
+        return null;
+      }
+      const parsed = Number.parseInt(value, 10);
+      if (Number.isNaN(parsed)) return null;
+      return parsed < MIN_ORDER_QTY ? MIN_ORDER_QTY : parsed;
+    }
+
+    function formatYen(amount) {
+      return '¥' + Math.round(amount).toLocaleString('ja-JP');
+    }
+
+    function isAllStepsComplete() {
+      const hasBody = Boolean(state.bodyType && BODY_TYPES[state.bodyType]);
+      const qty = toOrderQtyOrNull(state.qty);
+      const hasQty = qty !== null && qty >= MIN_ORDER_QTY;
+      const hasLogo = Boolean(state.logoColor && LOGO_OPTIONS[state.logoColor]);
+      const hasPrintLocation = PRINT_LOCATIONS.some(({ key }) => {
+        const raw = state.locations[key] || { count: 0, colors: 0 };
+        return toNonNegativeInt(raw.count) >= 1 && toNonNegativeInt(raw.colors) >= 1;
+      });
+      return hasBody && hasQty && hasLogo && hasPrintLocation;
+    }
+
+    function computeEstimate() {
+      try {
+        const isComplete = isAllStepsComplete();
+        const body = BODY_TYPES[state.bodyType] || null;
+        const logo = LOGO_OPTIONS[state.logoColor] || null;
+        const baseUnitPrice = body ? body.basePrice : 0;
+        const logoUnitPrice = logo ? logo.addFee : 0;
+        const qty = toOrderQtyOrNull(state.qty);
+
+        let totalPlateCount = 0;
+        let printUnitPrice = 0;
+
+        const locationResults = PRINT_LOCATIONS.map(({ key, label }) => {
+          const raw = state.locations[key] || { count: 0, colors: 0 };
+          const count = toNonNegativeInt(raw.count);
+          const colors = toNonNegativeInt(raw.colors);
+          const isValid = count >= 1 && colors >= 1;
+
+          if (isValid) {
+            totalPlateCount += count * colors;
+            printUnitPrice += count * colors * PRINT_FEE_PER_COUNT_COLOR;
+          }
+
+          return { key, label, count, colors, isValid };
+        });
+
+        const totalPlateFee = totalPlateCount * PLATE_FEE_PER_PLATE;
+        const plateUnitPrice =
+          !qty || totalPlateCount <= 0
+            ? 0
+            : Math.ceil((totalPlateFee / qty) / PLATE_UNIT_CEIL) * PLATE_UNIT_CEIL;
+
+        const unitPrice = baseUnitPrice + printUnitPrice + plateUnitPrice + logoUnitPrice;
+
+        return {
+          isComplete,
+          bodyLabel: body ? body.label : '未選択',
+          logoUnitPrice,
+          qty,
+          totalPlateCount,
+          unitPrice,
+          locationResults
+        };
+      } catch (err) {
+        return {
+          isComplete: false,
+          bodyLabel: '未選択',
+          logoUnitPrice: 0,
+          qty: null,
+          totalPlateCount: 0,
+          unitPrice: 0,
+          locationResults: []
+        };
+      }
+    }
+
+    function renderLocationCards() {
+      const container = document.getElementById('locations-grid');
+      if (!container) return;
+
+      container.innerHTML = PRINT_LOCATIONS.map(({ key, label }) => `
+        <div id="loc-card-${key}" class="loc-card">
+          <div class="loc-header">
+            <span class="loc-label">${label}</span>
+            <span id="loc-badge-${key}" class="loc-badge">0箇所 / 0色</span>
+          </div>
+
+          <div class="loc-fields">
+            <div>
+              <label for="loc-count-${key}" class="loc-field-label">プリント箇所数</label>
+              <div class="stepper-sm">
+                <button type="button" data-action="count-minus" data-key="${key}" aria-label="${label}のプリント箇所数を減らす" class="stepper-sm-btn">−</button>
+                <input id="loc-count-${key}" type="number" min="0" step="1" value="0" data-field="count" data-key="${key}" aria-label="${label}のプリント箇所数" class="loc-input" />
+                <button type="button" data-action="count-plus" data-key="${key}" aria-label="${label}のプリント箇所数を増やす" class="stepper-sm-btn">+</button>
+              </div>
+            </div>
+
+            <div>
+              <label for="loc-colors-${key}" class="loc-field-label">色数</label>
+              <div class="stepper-sm">
+                <button type="button" data-action="colors-minus" data-key="${key}" aria-label="${label}の色数を減らす" class="stepper-sm-btn">−</button>
+                <input id="loc-colors-${key}" type="number" min="0" step="1" value="0" data-field="colors" data-key="${key}" aria-label="${label}の色数" class="loc-input" />
+                <button type="button" data-action="colors-plus" data-key="${key}" aria-label="${label}の色数を増やす" class="stepper-sm-btn">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateUI() {
+      const est = computeEstimate();
+
+      document.querySelectorAll('.item-btn').forEach((btn) => {
+        const selected = state.bodyType !== null && btn.dataset.item === state.bodyType;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.classList.toggle('item-btn--selected', selected);
+        const badge = btn.querySelector('.item-badge');
+        if (badge) badge.classList.toggle('hidden', !selected);
+      });
+
+      const qtyInput = document.getElementById('qty-input');
+      if (qtyInput) {
+        const expectedVal = est.qty === null ? '' : String(est.qty);
+        if (qtyInput.value !== expectedVal) {
+          qtyInput.value = expectedVal;
+        }
+      }
+
+      document.querySelectorAll('.quick-qty-btn').forEach((btn) => {
+        const active = est.qty !== null && Number(btn.dataset.quickQty) === est.qty;
+        btn.classList.toggle('quick-qty-btn--active', active);
+      });
+
+      document.querySelectorAll('.logo-btn').forEach((btn) => {
+        const selected = state.logoColor !== null && btn.dataset.logo === state.logoColor;
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.classList.toggle('logo-btn--selected', selected);
+      });
+
+      const logoFeeBadge = document.getElementById('logo-fee-badge');
+      if (logoFeeBadge) {
+        logoFeeBadge.textContent = `追加料金：+${formatYen(est.logoUnitPrice)} / 枚`;
+        logoFeeBadge.classList.toggle('status-badge--active', state.logoColor !== null && est.logoUnitPrice > 0);
+      }
+
+      const platesBadge = document.getElementById('total-plates-badge');
+      if (platesBadge) {
+        platesBadge.textContent = `合計版数：${est.totalPlateCount}版`;
+        platesBadge.classList.toggle('status-badge--active', est.totalPlateCount > 0);
+      }
+
+      est.locationResults.forEach((loc) => {
+        const card = document.getElementById(`loc-card-${loc.key}`);
+        const badge = document.getElementById(`loc-badge-${loc.key}`);
+        const countInput = document.getElementById(`loc-count-${loc.key}`);
+        const colorsInput = document.getElementById(`loc-colors-${loc.key}`);
+
+        if (countInput && Number(countInput.value) !== loc.count) {
+          countInput.value = String(loc.count);
+        }
+        if (colorsInput && Number(colorsInput.value) !== loc.colors) {
+          colorsInput.value = String(loc.colors);
+        }
+
+        if (card) card.classList.toggle('loc-card--valid', loc.isValid);
+        if (badge) {
+          badge.textContent = `${loc.count}箇所 / ${loc.colors}色`;
+          badge.classList.toggle('loc-badge--valid', loc.isValid);
+        }
+      });
+
+      const summaryLabel = document.getElementById('summary-item-label');
+      const totalsBox = document.querySelector('.summary-totals');
+      const emptyMsg = document.getElementById('summary-empty-message');
+      const unitPriceEl = document.getElementById('unit-price-display');
+
+      if (!est.isComplete) {
+        if (summaryLabel) summaryLabel.textContent = '未完了';
+        if (totalsBox) totalsBox.classList.add('hidden');
+        if (emptyMsg) emptyMsg.classList.remove('hidden');
+      } else {
+        if (summaryLabel) summaryLabel.textContent = `${est.bodyLabel} / ${est.qty}枚`;
+        if (totalsBox) totalsBox.classList.remove('hidden');
+        if (emptyMsg) emptyMsg.classList.add('hidden');
+        if (unitPriceEl) unitPriceEl.textContent = formatYen(est.unitPrice);
+      }
+    }
+
+    function resetState() {
+      state.bodyType = null;
+      state.qty = null;
+      state.logoColor = null;
+      PRINT_LOCATIONS.forEach(({ key }) => {
+        state.locations[key] = { count: 0, colors: 0 };
+      });
+      updateUI();
+    }
+
+    function bindEvents() {
+      document.querySelectorAll('.item-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (BODY_TYPES[btn.dataset.item]) {
+            state.bodyType = btn.dataset.item;
+            updateUI();
+          }
+        });
+      });
+
+      const qtyInput = document.getElementById('qty-input');
+      const qtyMinus = document.getElementById('qty-minus');
+      const qtyPlus = document.getElementById('qty-plus');
+
+      if (qtyInput) {
+        qtyInput.addEventListener('keydown', (e) => {
+          if (e.key === '-' || e.key === 'e' || e.key === 'E' || e.key === '.') {
+            e.preventDefault();
+          }
+        });
+        qtyInput.addEventListener('input', (e) => {
+          const rawVal = e.target.value;
+          if (rawVal === '') {
+            state.qty = null;
+            updateUI();
+            return;
+          }
+          const num = Number.parseInt(rawVal, 10);
+          if (!Number.isNaN(num)) {
+            if (num < MIN_ORDER_QTY) {
+              state.qty = MIN_ORDER_QTY;
+              e.target.value = String(MIN_ORDER_QTY);
+            } else {
+              state.qty = num;
+            }
+            updateUI();
+          }
+        });
+        qtyInput.addEventListener('blur', (e) => {
+          const parsed = toOrderQtyOrNull(e.target.value);
+          state.qty = parsed;
+          e.target.value = parsed === null ? '' : String(parsed);
+          updateUI();
+        });
+      }
+
+      if (qtyMinus) {
+        qtyMinus.addEventListener('click', () => {
+          const current = toOrderQtyOrNull(state.qty);
+          state.qty = current === null ? MIN_ORDER_QTY : Math.max(MIN_ORDER_QTY, current - 1);
+          updateUI();
+        });
+      }
+
+      if (qtyPlus) {
+        qtyPlus.addEventListener('click', () => {
+          const current = toOrderQtyOrNull(state.qty);
+          state.qty = current === null ? MIN_ORDER_QTY : current + 1;
+          updateUI();
+        });
+      }
+
+      document.querySelectorAll('.quick-qty-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.qty = toOrderQtyOrNull(btn.dataset.quickQty);
+          updateUI();
+        });
+      });
+
+      document.querySelectorAll('.logo-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (LOGO_OPTIONS[btn.dataset.logo]) {
+            state.logoColor = btn.dataset.logo;
+            updateUI();
+          }
+        });
+      });
+
+      const locationsGrid = document.getElementById('locations-grid');
+      if (locationsGrid) {
+        locationsGrid.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action][data-key]');
+          if (!btn) return;
+          const { key, action } = btn.dataset;
+          if (!state.locations[key]) return;
+
+          const loc = state.locations[key];
+          if (action === 'count-minus') loc.count = Math.max(0, toNonNegativeInt(loc.count) - 1);
+          if (action === 'count-plus') loc.count = toNonNegativeInt(loc.count) + 1;
+          if (action === 'colors-minus') loc.colors = Math.max(0, toNonNegativeInt(loc.colors) - 1);
+          if (action === 'colors-plus') loc.colors = toNonNegativeInt(loc.colors) + 1;
+
+          updateUI();
+        });
+
+        locationsGrid.addEventListener('input', (e) => {
+          const input = e.target.closest('input[data-field][data-key]');
+          if (!input) return;
+          const { key, field } = input.dataset;
+          if (!state.locations[key]) return;
+
+          state.locations[key][field] = toNonNegativeInt(input.value);
+          updateUI();
+        });
+
+        locationsGrid.addEventListener('blur', (e) => {
+          const input = e.target.closest('input[data-field][data-key]');
+          if (!input) return;
+          const val = toNonNegativeInt(input.value);
+          input.value = String(val);
+          updateUI();
+        }, true);
+      }
+
+      const resetBtn = document.getElementById('reset-btn');
+      if (resetBtn) resetBtn.addEventListener('click', resetState);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderLocationCards();
+      bindEvents();
+      updateUI();
+    });
+  </script>
+</body>
+</html>
