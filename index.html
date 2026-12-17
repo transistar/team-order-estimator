@@ -873,7 +873,7 @@
               <span class="step-num">3</span>
               <h2 id="step3-heading" class="step-heading">注文予定枚数</h2>
             </div>
-            <span class="status-badge status-badge--active">※注文枚数は最低10枚からです。</span>
+            <span id="qty-min-badge" class="status-badge status-badge--active">※注文枚数は最低10枚からです。</span>
           </div>
 
           <div class="qty-box">
@@ -895,6 +895,8 @@
             </div>
 
             <div class="quick-qty-group">
+              <button id="quick-qty-1" type="button" data-quick-qty="1" class="quick-qty-btn hidden">1枚</button>
+              <button id="quick-qty-5" type="button" data-quick-qty="5" class="quick-qty-btn hidden">5枚</button>
               <button type="button" data-quick-qty="10" class="quick-qty-btn">10枚</button>
               <button type="button" data-quick-qty="20" class="quick-qty-btn">20枚</button>
               <button type="button" data-quick-qty="30" class="quick-qty-btn">30枚</button>
@@ -1015,7 +1017,8 @@
     const PRINT_FEE_PER_COUNT_COLOR = 550;
     const PLATE_FEE_PER_PLATE = 11000;
     const PLATE_UNIT_CEIL = 50;
-    const MIN_ORDER_QTY = 10;
+    const MIN_ORDER_QTY_NEW = 10;
+    const MIN_ORDER_QTY_ADDITIONAL = 1;
 
     // アプリ全体の入力状態（新規/追加区分、ボディ、枚数、新規専用オプション）
     const state = {
@@ -1032,6 +1035,10 @@
       }
     };
 
+    function getMinOrderQty() {
+      return state.orderType === 'additional' ? MIN_ORDER_QTY_ADDITIONAL : MIN_ORDER_QTY_NEW;
+    }
+
     function toNonNegativeInt(value) {
       const parsed = Number.parseInt(value, 10);
       return Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
@@ -1043,7 +1050,8 @@
       }
       const parsed = Number.parseInt(value, 10);
       if (Number.isNaN(parsed)) return null;
-      return parsed < MIN_ORDER_QTY ? MIN_ORDER_QTY : parsed;
+      const minQty = getMinOrderQty();
+      return parsed < minQty ? minQty : parsed;
     }
 
     function formatYen(amount) {
@@ -1054,7 +1062,7 @@
       const hasOrderType = Boolean(state.orderType && ORDER_TYPES[state.orderType]);
       const hasBody = Boolean(state.bodyType && BODY_TYPES[state.bodyType]);
       const qty = toOrderQtyOrNull(state.qty);
-      const hasQty = qty !== null && qty >= MIN_ORDER_QTY;
+      const hasQty = qty !== null && qty >= getMinOrderQty();
       const hasLogo = Boolean(state.logoColor && LOGO_OPTIONS[state.logoColor]);
       const hasPrintLocation = PRINT_LOCATIONS.some(({ key }) => {
         const raw = state.locations[key] || { count: 0, colors: 0 };
@@ -1227,7 +1235,23 @@
       });
 
       const qtyInput = document.getElementById('qty-input');
+      const qtyMinBadge = document.getElementById('qty-min-badge');
+      const quickQty1 = document.getElementById('quick-qty-1');
+      const quickQty5 = document.getElementById('quick-qty-5');
+      const minQty = getMinOrderQty();
+
+      if (qtyMinBadge) {
+        qtyMinBadge.textContent = est.isAdditional
+          ? '※追加注文は1枚からご注文いただけます。'
+          : '※注文枚数は最低10枚からです。';
+      }
+
+      if (quickQty1) quickQty1.classList.toggle('hidden', !est.isAdditional);
+      if (quickQty5) quickQty5.classList.toggle('hidden', !est.isAdditional);
+
       if (qtyInput) {
+        qtyInput.min = String(minQty);
+        qtyInput.placeholder = String(minQty);
         const expectedVal = est.qty === null ? '' : String(est.qty);
         if (qtyInput.value !== expectedVal) {
           qtyInput.value = expectedVal;
@@ -1313,6 +1337,12 @@
           const nextType = btn.dataset.orderType;
           if (ORDER_TYPES[nextType]) {
             state.orderType = nextType;
+            if (state.qty !== null) {
+              const adjustedMin = nextType === 'additional' ? MIN_ORDER_QTY_ADDITIONAL : MIN_ORDER_QTY_NEW;
+              if (state.qty < adjustedMin) {
+                state.qty = adjustedMin;
+              }
+            }
             updateUI();
           }
         });
@@ -1345,10 +1375,11 @@
             return;
           }
           const num = Number.parseInt(rawVal, 10);
+          const minQty = getMinOrderQty();
           if (!Number.isNaN(num)) {
-            if (num < MIN_ORDER_QTY) {
-              state.qty = MIN_ORDER_QTY;
-              e.target.value = String(MIN_ORDER_QTY);
+            if (num < minQty) {
+              state.qty = minQty;
+              e.target.value = String(minQty);
             } else {
               state.qty = num;
             }
@@ -1365,16 +1396,18 @@
 
       if (qtyMinus) {
         qtyMinus.addEventListener('click', () => {
+          const minQty = getMinOrderQty();
           const current = toOrderQtyOrNull(state.qty);
-          state.qty = current === null ? MIN_ORDER_QTY : Math.max(MIN_ORDER_QTY, current - 1);
+          state.qty = current === null ? minQty : Math.max(minQty, current - 1);
           updateUI();
         });
       }
 
       if (qtyPlus) {
         qtyPlus.addEventListener('click', () => {
+          const minQty = getMinOrderQty();
           const current = toOrderQtyOrNull(state.qty);
-          state.qty = current === null ? MIN_ORDER_QTY : current + 1;
+          state.qty = current === null ? minQty : current + 1;
           updateUI();
         });
       }
