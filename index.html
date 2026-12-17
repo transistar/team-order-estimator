@@ -750,6 +750,12 @@
       background-color: #ffffff;
     }
 
+    .summary-note-plate {
+      margin: 0.5rem 0 0;
+      color: #991b1b;
+      font-weight: 600;
+    }
+
     @media (min-width: 640px) {
       .summary-note {
         padding: 0.875rem 1.5rem 1.25rem;
@@ -976,9 +982,14 @@
               ご注文区分・ボディ・枚数・プリント箇所（新規の場合はロゴ色数も）が<br />すべて選択・入力されると結果が表示されます。
             </div>
           </div>
-          <p class="summary-note">
-            ※デザインの詳細や仕様によっては、お見積り金額が変動する場合がございます。あらかじめご了承ください。
-          </p>
+          <div class="summary-note">
+            <p style="margin: 0;">
+              ※デザインの詳細や仕様によっては、お見積り金額が変動する場合がございます。あらかじめご了承ください。
+            </p>
+            <p id="summary-plate-note" class="summary-note-plate hidden">
+              ※新規ご注文のため、この金額は版代（1版あたり¥11,000）を含んだ金額となっております。
+            </p>
+          </div>
         </section>
       </aside>
     </div>
@@ -1306,6 +1317,12 @@
       const emptyMsg = document.getElementById('summary-empty-message');
       const unitPriceEl = document.getElementById('unit-price-display');
       const totalPriceEl = document.getElementById('total-price-display');
+      const plateNoteEl = document.getElementById('summary-plate-note');
+
+      // 新規選択時のみ、版代（¥11,000）を含んだ金額である旨の案内を表示する
+      if (plateNoteEl) {
+        plateNoteEl.classList.toggle('hidden', state.orderType !== 'new');
+      }
 
       if (!est.isComplete) {
         if (summaryLabel) summaryLabel.textContent = '未完了';
